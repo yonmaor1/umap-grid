@@ -1,5 +1,8 @@
+import csv
+
 import numpy as np
-from tensorflow.keras.applications.inception_v3 import InceptionV3, preprocess_input
+from tensorflow.keras.applications.inception_v3 import (InceptionV3,
+                                                        preprocess_input)
 from tensorflow.keras.preprocessing import image
 
 
@@ -11,12 +14,13 @@ def _load_and_preprocess_image(img_path):
     return img_array
 
 
-def get_image_embeddings(image_files, batch_size=64):
+def get_image_embeddings(image_files, batch_size=64, save_to_csv=True):
     """
     Get embeddings for a list of image files using InceptionV3.
     Args:
         image_files (list): List of image file paths.
         batch_size (int): Number of images to process in a batch.
+        save_to_csv (bool): Whether to save the image embeddings to a CSV file.
     Returns:
         paths (list): List of successfully processed image paths.
         embeddings (np.ndarray): Array of image embeddings.
@@ -48,11 +52,14 @@ def get_image_embeddings(image_files, batch_size=64):
         print(f"Embedded {len(paths)}/{len(image_files)} images", end="\r")
     print("\nDone embedding images.")
 
-    # # Save embeddings to a CSV file
-    # with open('image_embeddings_iV3_blackbg.csv', 'w', newline='') as f:
-    #     writer = csv.writer(f)
-    #     writer.writerow(['image_id', 'embedding'])
-    #     for img_id, embedding in embeddings_dict.items():
-    #         writer.writerow([img_id, embedding.tolist()])
+    # Save embeddings to a CSV file
+    if save_to_csv:
+        with open(
+            "artifacts/image_embeddings_iV3.csv", "w", newline="", encoding="utf-8"
+        ) as f:
+            writer = csv.writer(f)
+            writer.writerow(["image_id", "embedding"])
+            for img_path, embedding in zip(paths, np.concatenate(embeddings)):
+                writer.writerow([img_path, embedding.tolist()])
 
     return paths, np.concatenate(embeddings)

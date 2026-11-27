@@ -1,6 +1,8 @@
 import argparse
 import glob
 import os
+import csv
+import json
 
 import numpy as np
 from PIL import Image
@@ -46,7 +48,23 @@ parser.add_argument(
     "-r", "--grid-rows", type=int, default=-1, help="Number of rows in the output grid"
 )
 
+## options
+parser.add_argument(
+    "-q",
+    "--no-artifacts",
+    action="store_true",
+    help="Don't save any artifacts (embeddings, pointcloud, grid) to disk",
+)
+
+parser.add_argument(
+    "-e",
+    "--embeddings",
+    type=str,
+    help="Use existing embeddings from a CSV file instead of generating new ones",
+)
+
 args = parser.parse_args()
+artifacts = not args.no_artifacts
 
 
 def stitch_image(paths, grid):
@@ -82,8 +100,22 @@ def stitch_image(paths, grid):
 
 def main():
     """Do the thing"""
+    if artifacts:
+        os.makedirs("artifacts", exist_ok=True)
     image_files = sorted(glob.glob(os.path.join(args.input_dir, "*.png")))
-    paths, embeddings = get_image_embeddings(image_files)
-    pointcloud = umap_dimention_reduction(embeddings)
+    if args.embeddings:
+        # Load embeddings from the provided CSV file. csv.reader handles quoted
+        # paths that contain commas.
+        print(f"Loading embeddings from {args.embeddings}...")
+        with open(args.embeddings, newline="") as embeddings_file:
+            reader = csv.reader(embeddings_file)
+            next(reader, None)  # header
+            rows = list(reader)
+
+        paths = [row[0] for row in rows]
+        embeddings = np.asarray([json.loads(row[1]) for row in rows])
+    else:
+        paths, embeddings = get_image_embeddings(image_files, save_to_csv=artifacts)
+    pointcloud = umap_dimention_reduction(embeddings, save_to_csv=artifacts)
     grid = do_relp(pointcloud, args.grid_size, args.grid_rows)
     stitch_image(paths, grid)

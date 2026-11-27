@@ -1,6 +1,12 @@
+# python
 */__pycache__/
 __pycache__
-dist/
 .venv/
 venv/
 env/
+
+# uv
+dist/
+
+# umap-grid writes to artifacts/
+artifacts/
