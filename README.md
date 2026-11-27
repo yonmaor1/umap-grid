@@ -1,5 +1,7 @@
 # umap-grid
-create an image grid sorted via umap dimension reduction
+create a visually sorted image grid with UMAP dimension reduced image embeddings
+
+![penny grid](./docs/example.png)
 
 ## quick start
 Place all of your images in a directory, ie `./frames/`, then
