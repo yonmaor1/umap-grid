@@ -49,7 +49,6 @@ args = parser.parse_args()
 
 # GET IMAGE EMBEDDINGS
 
-
 def load_and_preprocess_image(img_path):
     # Resize to InceptionV3's native input size so images can be batched
     img = image.load_img(img_path, target_size=(299, 299))
@@ -83,7 +82,8 @@ def get_image_embeddings(image_files, batch_size=64):
         if batch:
             embeddings.append(base_model.predict_on_batch(np.stack(batch)))
             paths.extend(batch_paths)
-        print(f"Embedded {len(paths)}/{len(image_files)} images")
+        print(f"Embedded {len(paths)}/{len(image_files)} images", end="\r")
+    print("\nDone embedding images.")
 
     # # Save embeddings to a CSV file
     # with open('image_embeddings_iV3_blackbg.csv', 'w', newline='') as f:
@@ -159,12 +159,12 @@ def stitch_image(paths, grid):
         x = int(x)
         y = int(y)
 
-        print(f"{round(100*(i / n_points), 1)}% : {image_path}")
+        print(f"{round(100*(i / n_points), 1)}% : {image_path}", end="\r")
         img = Image.open(image_path).resize((image_width, image_height))
 
         canvas.paste(img, (x * image_width, y * image_height))
 
-    print("Saving the final image...")
+    print("\nSaving the final image...")
     canvas.show()
 
     output_path = args.output_image
