@@ -7,7 +7,7 @@ Place all of your images in a directory, ie `./frames/`, then
 # without installing anything:
 uv tool run umap-grid -i ./frames/ 
 
-# or if you have the repo clone, you can
+# or if you have the repo cloned, you can
 python umap_grid.py -i ./frames/ 
 ```
 
@@ -15,7 +15,7 @@ This will save the final grid in `./out.png`, and intermediary artifacts in `./a
 
 ## slightly slower start
 You can optionally specify the following arguments:
-```bash
+```
 -o OUTPUT_IMAGE, --output-image OUTPUT_IMAGE
                     Name of the output stitched image. Default is ./out.png
 -w IMAGE_WIDTH, --image-width IMAGE_WIDTH
@@ -29,7 +29,7 @@ You can optionally specify the following arguments:
 ```
 
 The basic call generates artifacts in `./artifacts/`. You can specify:
-```bash
+```
 -q, --no-artifacts    Don't save any artifacts (embeddings, pointcloud, grid) to disk
 -e EMBEDDINGS, --embeddings EMBEDDINGS
                     Use existing embeddings from a CSV file instead of generating new ones
