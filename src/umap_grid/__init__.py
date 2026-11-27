@@ -1,12 +1,13 @@
+import argparse
 import glob
 import os
+
 import numpy as np
-from tensorflow.keras.preprocessing import image
-from tensorflow.keras.applications.inception_v3 import InceptionV3, preprocess_input
-import umap.umap_ as umap
-import rasterfairy
 from PIL import Image
-import argparse
+
+from .dimension_reduction import umap_dimention_reduction
+from .embeddings import get_image_embeddings
+from .relp import do_relp
 
 # rasterfairy still uses np.float, which was removed in NumPy 1.24
 np.float = float
@@ -47,102 +48,9 @@ parser.add_argument(
 
 args = parser.parse_args()
 
-# GET IMAGE EMBEDDINGS
-
-def load_and_preprocess_image(img_path):
-    # Resize to InceptionV3's native input size so images can be batched
-    img = image.load_img(img_path, target_size=(299, 299))
-    img_array = image.img_to_array(img)
-    img_array = preprocess_input(img_array)
-    return img_array
-
-
-def get_image_embeddings(image_files, batch_size=64):
-
-    # Load the InceptionV3 model without the top classification layer
-    base_model = InceptionV3(include_top=False, weights="imagenet", pooling="avg")
-
-    paths = []
-    embeddings = []
-
-    # Load and embed in chunks so all images don't have to sit in memory at once
-    for start in range(0, len(image_files), batch_size):
-        batch_paths = []
-        batch = []
-        for img_path in image_files[start : start + batch_size]:
-            if "bad" in img_path:
-                continue
-
-            try:
-                batch.append(load_and_preprocess_image(img_path))
-                batch_paths.append(img_path)
-            except Exception as e:
-                print(f"Error processing image {img_path}: \n{e}")
-
-        if batch:
-            embeddings.append(base_model.predict_on_batch(np.stack(batch)))
-            paths.extend(batch_paths)
-        print(f"Embedded {len(paths)}/{len(image_files)} images", end="\r")
-    print("\nDone embedding images.")
-
-    # # Save embeddings to a CSV file
-    # with open('image_embeddings_iV3_blackbg.csv', 'w', newline='') as f:
-    #     writer = csv.writer(f)
-    #     writer.writerow(['image_id', 'embedding'])
-    #     for img_id, embedding in embeddings_dict.items():
-    #         writer.writerow([img_id, embedding.tolist()])
-
-    return paths, np.concatenate(embeddings)
-
-
-# GET UMAP DIMENTION REDUCTION
-
-
-def umap_dimention_reduction(feature_data):
-
-    reducer = umap.UMAP(compatibility_layout=True)
-    # feature_data = pd.read_csv('image_embeddings_iV3_blackbg.csv')
-
-    embedding = reducer.fit_transform(feature_data)
-    # print(embedding.shape)
-    return embedding
-
-    # Save the UMAP embeddings to a CSV file
-    # with open('image_embeddings_iV3_umap_blackbg.csv', 'w', newline='') as f:
-    #     writer = csv.writer(f)
-    #     writer.writerow(['image_id', 'embedding'])
-    #     for i, e in enumerate(embedding):
-    #         writer.writerow([i, e.tolist()])
-
-    # plt.scatter(embedding[:, 0], embedding[:, 1])
-    # plt.show()
-
-
-# RECTANGLE GRID
-
-
-def map(val, ilo, ihi, olo, ohi):
-    return olo + (ohi - olo) * ((val - ilo) / (ihi - ilo))
-
-
-def relp(pointcloud):
-
-    # TODO: don't repeat this code
-    grid_width = args.grid_size
-    grid_height = args.grid_rows if args.grid_rows > 0 else args.grid_size
-    n_points = grid_width * grid_height
-    pointcloud = pointcloud[:n_points]
-
-    grid = rasterfairy.transformPointCloud2D(
-        pointcloud, target=(grid_width, grid_height)
-    )
-
-    grid = np.array(grid[0])
-
-    return grid
-
 
 def stitch_image(paths, grid):
+    """Stitch images together based on their grid positions and save the final image."""
 
     # TODO: don't repeat this code
     grid_width = args.grid_size
@@ -173,9 +81,9 @@ def stitch_image(paths, grid):
 
 
 def main():
+    """Do the thing"""
     image_files = sorted(glob.glob(os.path.join(args.input_dir, "*.png")))
     paths, embeddings = get_image_embeddings(image_files)
     pointcloud = umap_dimention_reduction(embeddings)
-    grid = relp(pointcloud)
+    grid = do_relp(pointcloud, args.grid_size, args.grid_rows)
     stitch_image(paths, grid)
-
