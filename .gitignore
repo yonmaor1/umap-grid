@@ -10,3 +10,4 @@ dist/
 
 # umap-grid writes to artifacts/
 artifacts/
+out.png

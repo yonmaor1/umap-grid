@@ -102,7 +102,12 @@ def main():
     """Do the thing"""
     if artifacts:
         os.makedirs("artifacts", exist_ok=True)
-    image_files = sorted(glob.glob(os.path.join(args.input_dir, "*.png")))
+    image_files = sorted(
+        path
+        for extension in ("png", "jpg", "jpeg", "webp")
+        for path in glob.glob(os.path.join(args.input_dir, f"*.{extension}"))
+    )
+    print(f"Found {len(image_files)} images")
     if args.embeddings:
         # Load embeddings from the provided CSV file. csv.reader handles quoted
         # paths that contain commas.
