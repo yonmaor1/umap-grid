@@ -28,7 +28,7 @@ parser.add_argument(
     help="Name of the output stitched image. Default is ./out.png",
 )
 parser.add_argument(
-    "-w", "--image-width", type=int, required=True, help="Width of each input image"
+    "-w", "--image-width", type=int, default=-1, help="Width of each input image"
 )
 parser.add_argument(
     "-H",
@@ -41,7 +41,7 @@ parser.add_argument(
     "-g",
     "--grid-size",
     type=int,
-    required=True,
+    default=-1,
     help="Size of the square output grid. If -r is provided, this only specifies the number of columns and the grid will be rectangular",
 )
 parser.add_argument(
@@ -108,6 +108,21 @@ def main():
         for path in glob.glob(os.path.join(args.input_dir, f"*.{extension}"))
     )
     print(f"Found {len(image_files)} images")
+    # Generate grid values
+    if args.image_width <= 0:
+        with Image.open(image_files[0]) as first_image:
+            args.image_width = first_image.width
+
+    if args.grid_size <= 0:
+        args.grid_size = int(np.floor(np.sqrt(len(image_files))))
+
+    if args.grid_rows <= 0:
+        args.grid_rows = args.grid_size
+
+    print(
+        f"Creating {args.grid_size}x{args.grid_rows} grid of {args.image_width}px-wide images"
+    )
+
     if args.embeddings:
         # Load embeddings from the provided CSV file. csv.reader handles quoted
         # paths that contain commas.
@@ -120,7 +135,9 @@ def main():
         paths = [row[0] for row in rows]
         embeddings = np.asarray([json.loads(row[1]) for row in rows])
     else:
-        paths, embeddings = get_image_embeddings(image_files, save_to_csv=artifacts)
+        paths, embeddings = get_image_embeddings(
+            image_files, save_to_csv=artifacts, n_images=args.grid_size * args.grid_rows
+        )
     pointcloud = umap_dimention_reduction(embeddings, save_to_csv=artifacts)
     grid = do_relp(pointcloud, args.grid_size, args.grid_rows)
     stitch_image(paths, grid)
