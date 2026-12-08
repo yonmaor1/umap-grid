@@ -6,7 +6,7 @@ def map(val, ilo, ihi, olo, ohi):
     return olo + (ohi - olo) * ((val - ilo) / (ihi - ilo))
 
 
-def do_relp(pointcloud, grid_size, grid_rows):
+def relp(pointcloud, grid_size, grid_rows):
     """Rectangular interpolation of a point cloud to a grid using rasterfairy."""
     # TODO: don't repeat this code
     grid_width = grid_size

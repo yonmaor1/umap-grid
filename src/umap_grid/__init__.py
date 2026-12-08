@@ -1,15 +1,15 @@
 import argparse
-import glob
-import os
 import csv
+import glob
 import json
+import os
 
 import numpy as np
 from PIL import Image
 
-from .dimension_reduction import umap_dimention_reduction
-from .embeddings import get_image_embeddings
-from .relp import do_relp
+from .dimension_reduction import reduce
+from .embeddings import embed
+from .rf_relp import relp
 
 # rasterfairy still uses np.float, which was removed in NumPy 1.24
 np.float = float
@@ -135,9 +135,9 @@ def main():
         paths = [row[0] for row in rows]
         embeddings = np.asarray([json.loads(row[1]) for row in rows])
     else:
-        paths, embeddings = get_image_embeddings(
+        paths, embeddings = embed(
             image_files, save_to_csv=artifacts, n_images=args.grid_size * args.grid_rows
         )
-    pointcloud = umap_dimention_reduction(embeddings, save_to_csv=artifacts)
-    grid = do_relp(pointcloud, args.grid_size, args.grid_rows)
+    pointcloud = reduce(embeddings, save_to_csv=artifacts)
+    grid = relp(pointcloud, args.grid_size, args.grid_rows)
     stitch_image(paths, grid)

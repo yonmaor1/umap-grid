@@ -3,7 +3,7 @@ import csv
 import umap.umap_ as umap
 
 
-def umap_dimention_reduction(feature_data, save_to_csv=False):
+def reduce(feature_data, save_to_csv=False):
     """
     Perform UMAP dimensionality reduction on the feature data (high-dimensional -> 2D).
     Args:

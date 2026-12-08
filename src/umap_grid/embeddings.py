@@ -13,7 +13,7 @@ def _load_and_preprocess_image(img_path):
     return img_array
 
 
-def get_image_embeddings(image_files, batch_size=64, n_images=np.inf, save_to_csv=True):
+def embed(image_files, batch_size=64, n_images=np.inf, save_to_csv=True):
     """
     Get embeddings for a list of image files using InceptionV3.
     Args:
